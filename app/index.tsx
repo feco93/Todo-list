@@ -1,6 +1,8 @@
 import { AntDesign } from "@expo/vector-icons";
+import BottomSheetModal, { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useRef, useState } from "react";
-import { FlatList, Modal, Pressable, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface TodoItem {
@@ -17,11 +19,11 @@ interface TodoList {
 
 export default function Index() {
   const insets = useSafeAreaInsets();
-  const [menuVisible, setMenuVisible] = useState(false);
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [newListName, setNewListName] = useState("");
   const inputRef = useRef<TextInput>(null);
+  const modalRef = useRef<BottomSheetModal | null>(null);
   const [todoLists, setTodoLists] = useState<TodoList[]>([
     {
       id: "1",
@@ -87,13 +89,13 @@ export default function Index() {
 
   const handleOpenMenu = (listId: string) => {
     setSelectedListId(listId);
-    setMenuVisible(true);
+    modalRef.current?.expand();
   };
 
   const handleRename = () => {
     // Implementation will be added later
     console.log("Rename list:", selectedListId);
-    setMenuVisible(false);
+    modalRef.current?.collapse();
   };
 
   const handleDelete = () => {
@@ -102,7 +104,7 @@ export default function Index() {
         prev.filter((list) => list.id !== selectedListId)
       );
     }
-    setMenuVisible(false);
+    modalRef.current?.collapse();
   };
 
   const renderTodoListItem = ({ item }: { item: TodoList }) => {
@@ -190,59 +192,38 @@ export default function Index() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#f5f5f5" }}>
-      <FlatList
-        data={todoLists}
-        renderItem={renderTodoListItem}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingVertical: 12 }}
-        ListFooterComponent={
-          isCreating ? (
-            <View style={{ marginBottom: 16 }}>
-              {renderNewListCard()}
-            </View>
-          ) : null
-        }
-        ListEmptyComponent={
-          !isCreating ? (
-            <View style={{ alignItems: "center", marginTop: 40 }}>
-              <Text style={{ fontSize: 16, color: "#999" }}>
-                No todo lists yet
-              </Text>
-            </View>
-          ) : null
-        }
-      />
-
-      {/* Context Menu Modal */}
-      <Modal
-        visible={menuVisible}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setMenuVisible(false)}
-      >
-        <Pressable
-          style={{ flex: 1 }}
-          onPress={() => setMenuVisible(false)}
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#f5f5f5" }}>
+        <FlatList
+          data={todoLists}
+          renderItem={renderTodoListItem}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{ paddingVertical: 12 }}
+          ListFooterComponent={
+            isCreating ? (
+              <View style={{ marginBottom: 16 }}>
+                {renderNewListCard()}
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={
+            !isCreating ? (
+              <View style={{ alignItems: "center", marginTop: 40 }}>
+                <Text style={{ fontSize: 16, color: "#999" }}>
+                  No todo lists yet
+                </Text>
+              </View>
+            ) : null
+          }
         />
-        <View
-          style={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            backgroundColor: "#fff",
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
-            paddingBottom: insets.bottom,
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: -2 },
-            shadowOpacity: 0.1,
-            shadowRadius: 4,
-            elevation: 5,
-          }}
+
+        {/* Context Menu Modal */}
+        <BottomSheetModal
+          ref={modalRef}
+          enableDynamicSizing={true}
+          enablePanDownToClose={true}
+          index={-1}
         >
-          <View style={{ paddingTop: 12, paddingBottom: 8 }}>
+          <BottomSheetView style={{ paddingTop: 12, paddingBottom: 12 }}>
             <Pressable
               onPress={handleRename}
               style={{
@@ -278,51 +259,31 @@ export default function Index() {
               />
               <Text style={{ fontSize: 16, color: "#FF3B30" }}>Delete</Text>
             </Pressable>
+          </BottomSheetView>
+        </BottomSheetModal>
 
-            <Pressable
-              onPress={() => setMenuVisible(false)}
-              style={{
-                paddingHorizontal: 16,
-                paddingVertical: 14,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 16,
-                  color: "#999",
-                  textAlign: "center",
-                  fontWeight: "600",
-                }}
-              >
-                Cancel
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Floating Action Button */}
-      <Pressable
-        onPress={handleAddTodoList}
-        style={{
-          position: "absolute",
-          bottom: 16 + insets.bottom,
-          right: 16,
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          backgroundColor: "#007AFF",
-          justifyContent: "center",
-          alignItems: "center",
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.25,
-          shadowRadius: 3.84,
-          elevation: 5,
-        }}
-      >
-        <AntDesign name="plus" size={28} color="#fff" />
-      </Pressable>
-    </View>
+        {/* Floating Action Button */}
+        <Pressable
+          onPress={handleAddTodoList}
+          style={{
+            position: "absolute",
+            bottom: 16 + insets.bottom,
+            right: 16,
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            backgroundColor: "#007AFF",
+            justifyContent: "center",
+            alignItems: "center",
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.25,
+            shadowRadius: 3.84,
+            elevation: 5,
+          }}
+        >
+          <AntDesign name="plus" size={28} color="#fff" />
+        </Pressable>
+    </GestureHandlerRootView >
   );
 }
