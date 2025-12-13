@@ -1,9 +1,11 @@
 import { AntDesign } from "@expo/vector-icons";
 import BottomSheetModal, { BottomSheetView } from '@gorhom/bottom-sheet';
+import { useRouter } from 'expo-router';
 import { useRef, useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTodos } from './context/TodoContext';
 
 interface TodoItem {
   id: string;
@@ -23,43 +25,9 @@ export default function Index() {
   const [isCreating, setIsCreating] = useState(false);
   const [newListName, setNewListName] = useState("");
   const inputRef = useRef<TextInput>(null);
-  const modalRef = useRef<BottomSheetModal | null>(null);
-  const [todoLists, setTodoLists] = useState<TodoList[]>([
-    {
-      id: "1",
-      name: "Shopping",
-      items: [
-        { id: "1-1", title: "Milk", completed: true },
-        { id: "1-2", title: "Bread", completed: true },
-        { id: "1-3", title: "Eggs", completed: false },
-        { id: "1-4", title: "Cheese", completed: false },
-        { id: "1-5", title: "Butter", completed: true },
-        { id: "1-6", title: "Yogurt", completed: false },
-        { id: "1-7", title: "Juice", completed: false },
-        { id: "1-8", title: "Coffee", completed: false },
-        { id: "1-9", title: "Tea", completed: false },
-        { id: "1-10", title: "Honey", completed: false },
-      ],
-    },
-    {
-      id: "2",
-      name: "Work",
-      items: [
-        { id: "2-1", title: "Email clients", completed: true },
-        { id: "2-2", title: "Review PR", completed: true },
-        { id: "2-3", title: "Meeting at 2pm", completed: false },
-        { id: "2-4", title: "Update docs", completed: false },
-      ],
-    },
-    {
-      id: "3",
-      name: "Home",
-      items: [
-        { id: "3-1", title: "Clean kitchen", completed: true },
-        { id: "3-2", title: "Laundry", completed: false },
-      ],
-    },
-  ]);
+   const modalRef = useRef<BottomSheetModal | null>(null);
+  const { lists: todoLists, addList, deleteList, getList } = useTodos();
+  const router = useRouter();
 
   const handleAddTodoList = () => {
     setIsCreating(true);
@@ -72,12 +40,7 @@ export default function Index() {
 
   const handleSaveNewList = () => {
     if (newListName.trim()) {
-      const newList: TodoList = {
-        id: Date.now().toString(),
-        name: newListName.trim(),
-        items: [],
-      };
-      setTodoLists((prev) => [...prev, newList]);
+      addList(newListName.trim());
       setIsCreating(false);
       setNewListName("");
     } else {
@@ -100,9 +63,7 @@ export default function Index() {
 
   const handleDelete = () => {
     if (selectedListId) {
-      setTodoLists((prev) =>
-        prev.filter((list) => list.id !== selectedListId)
-      );
+      deleteList(selectedListId);
     }
     modalRef.current?.collapse();
   };
@@ -135,14 +96,16 @@ export default function Index() {
             paddingVertical: 14,
           }}
         >
-          <Text style={{ fontSize: 22, fontWeight: "400", color: "#000000" }}>
-            {item.name} {completedCount}/{totalCount}
-          </Text>
+          <Pressable onPress={() => router.push({ pathname: '/list/[id]', params: { id: item.id } })} style={{ flex: 1 }}>
+            <Text style={{ fontSize: 22, fontWeight: "400", color: "#000000" }}>
+              {item.name} {completedCount}/{totalCount}
+            </Text>
+          </Pressable>
           <Pressable
             onPress={() => handleOpenMenu(item.id)}
             style={{ padding: 8 }}
           >
-            <AntDesign name="ellipsis" size={24} color="#666" />
+            <AntDesign name="ellipsis" size={24} />
           </Pressable>
         </View>
       </View>
